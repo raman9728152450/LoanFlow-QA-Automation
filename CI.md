@@ -17,7 +17,7 @@ Any failed required command fails its job and the workflow. Newman reports and P
 
 CI sets `LOANFLOW_TEST_DB_MODE=fresh` for both API and UI automation. Each runner creates a new SQLite database inside its own temporary directory, starts a separate local API server, and removes the database and server on exit. FastAPI creates the schema at startup. Neither workflow needs `loan_management.db`, `loanflow_demo.db`, a local `.env`, or GitHub secrets.
 
-For local use, the runners default to the existing QA database snapshot mode. To use the CI-style empty database locally, run:
+For local use, the runners default to the existing QA database snapshot mode. They use `.venv/bin/python` when available; otherwise, they use `python3` or `python` from `PATH`, as configured by GitHub Actions. To use the CI-style empty database locally, run:
 
 ```bash
 LOANFLOW_TEST_DB_MODE=fresh bash testing/postman/run_isolated.sh
@@ -54,7 +54,7 @@ Branch protection can require the `Backend pytest`, `Frontend checks`, `Newman A
 
 ## Repository preparation and scope
 
-The local workspace used to prepare these files did not contain Git metadata or a configured remote. The workflow has not been pushed or run on GitHub. Create or connect the repository and review the staged file list before publishing. The workflow has no deployment job and requires no production credentials.
+The workflow has no deployment job and requires no production credentials. Newman and Playwright run against fresh temporary databases in CI and do not read or write local main or QA databases.
 
 The local text scan found no high-confidence API-key, private-key, cloud-token, or ngrok-token patterns. The `.env.example` files contain placeholders, and the unreferenced `file.jpe` image OCRs only as “LoanFlow / Log in / Create account.” Vite's ngrok host allowlist is configured through the ignored `frontend/.env.local` file and is documented in the frontend README.
 

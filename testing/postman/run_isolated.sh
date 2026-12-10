@@ -3,6 +3,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 REPORTS="$ROOT/testing/reports"
+PYTHON="${PYTHON:-$ROOT/.venv/bin/python}"
+if [ ! -x "$PYTHON" ]; then
+  PYTHON="$(command -v python3 || command -v python || true)"
+fi
+if [ -z "$PYTHON" ]; then
+  echo "Python was not found; install Python 3.12 or set PYTHON to its executable." >&2
+  exit 1
+fi
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/loanflow-phase3.XXXXXX")"
 API_PID=""
 
@@ -25,7 +33,7 @@ API_LOG="$TMP_DIR/isolated_api.log"
 
 DB_MODE="${LOANFLOW_TEST_DB_MODE:-snapshot}"
 if [ "$DB_MODE" = "fresh" ]; then
-  "$ROOT/.venv/bin/python" - "$TEST_DB" <<'PY'
+  "$PYTHON" - "$TEST_DB" <<'PY'
 import sqlite3
 import sys
 
@@ -43,7 +51,7 @@ elif [ "$DB_MODE" = "snapshot" ]; then
     echo "QA database not found: $SOURCE_DB (or set LOANFLOW_TEST_DB_MODE=fresh)" >&2
     exit 1
   fi
-  "$ROOT/.venv/bin/python" - "$SOURCE_DB" "$TEST_DB" <<'PY'
+  "$PYTHON" - "$SOURCE_DB" "$TEST_DB" <<'PY'
 import sqlite3
 import sys
 
@@ -69,7 +77,7 @@ else
   exit 1
 fi
 
-PORT="$("$ROOT/.venv/bin/python" - <<'PY'
+PORT="$("$PYTHON" - <<'PY'
 import socket
 s = socket.socket()
 s.bind(("127.0.0.1", 0))
@@ -79,7 +87,7 @@ PY
 )"
 DATABASE_URL="sqlite:///$TEST_DB" \
 PYTHONPATH="$ROOT" \
-"$ROOT/.venv/bin/uvicorn" app.main:app --host 127.0.0.1 --port "$PORT" >"$API_LOG" 2>&1 &
+"$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port "$PORT" >"$API_LOG" 2>&1 &
 API_PID=$!
 
 READY=0
@@ -126,7 +134,7 @@ kill "$API_PID"
 wait "$API_PID" 2>/dev/null || true
 API_PID=""
 
-"$ROOT/.venv/bin/python" "$ROOT/testing/reports/generate_reports.py" \
+"$PYTHON" "$ROOT/testing/reports/generate_reports.py" \
   --newman-json "$NEWMAN_JSON" \
   --environment "$EXPORTED_ENV" \
   --database "$TEST_DB" \

@@ -3,6 +3,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PW_DIR="$ROOT/testing/playwright"
+PYTHON="${PYTHON:-$ROOT/.venv/bin/python}"
+if [ ! -x "$PYTHON" ]; then
+  PYTHON="$(command -v python3 || command -v python || true)"
+fi
+if [ -z "$PYTHON" ]; then
+  echo "Python was not found; install Python 3.12 or set PYTHON to its executable." >&2
+  exit 1
+fi
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/loanflow-phase4.XXXXXX")"
 API_PID=""
 FRONTEND_PID=""
@@ -25,10 +33,10 @@ SOURCE_DB="$ROOT/loanflow_demo.db"
 TEST_DB="$TMP_DIR/loanflow_phase4.sqlite"
 API_LOG="$TMP_DIR/api.log"
 FRONTEND_LOG="$TMP_DIR/frontend.log"
-TEST_JWT_SECRET="$("$ROOT/.venv/bin/python" -c 'import secrets; print(secrets.token_urlsafe(48))')"
+TEST_JWT_SECRET="$("$PYTHON" -c 'import secrets; print(secrets.token_urlsafe(48))')"
 
-if [ ! -x "$ROOT/.venv/bin/uvicorn" ]; then
-  echo "Expected existing backend environment at $ROOT/.venv" >&2
+if ! "$PYTHON" -c 'import uvicorn' >/dev/null 2>&1; then
+  echo "Uvicorn is not installed for $PYTHON; install the backend requirements first." >&2
   exit 1
 fi
 if [ ! -x "$ROOT/frontend/node_modules/.bin/vite" ]; then
@@ -42,7 +50,7 @@ fi
 
 DB_MODE="${LOANFLOW_TEST_DB_MODE:-snapshot}"
 if [ "$DB_MODE" = "fresh" ]; then
-  "$ROOT/.venv/bin/python" - "$TEST_DB" <<'PY'
+  "$PYTHON" - "$TEST_DB" <<'PY'
 import sqlite3
 import sys
 
@@ -60,7 +68,7 @@ elif [ "$DB_MODE" = "snapshot" ]; then
     echo "QA database not found: $SOURCE_DB (or set LOANFLOW_TEST_DB_MODE=fresh)" >&2
     exit 1
   fi
-  "$ROOT/.venv/bin/python" - "$SOURCE_DB" "$TEST_DB" <<'PY'
+  "$PYTHON" - "$SOURCE_DB" "$TEST_DB" <<'PY'
 import sqlite3
 import sys
 
@@ -86,7 +94,7 @@ else
   exit 1
 fi
 
-read -r API_PORT FRONTEND_PORT < <("$ROOT/.venv/bin/python" - <<'PY'
+read -r API_PORT FRONTEND_PORT < <("$PYTHON" - <<'PY'
 import socket
 ports = []
 for _ in range(2):
@@ -99,7 +107,7 @@ PY
 )
 
 DATABASE_URL="sqlite:///$TEST_DB" JWT_SECRET_KEY="$TEST_JWT_SECRET" PYTHONPATH="$ROOT" \
-  "$ROOT/.venv/bin/uvicorn" app.main:app --host 127.0.0.1 --port "$API_PORT" >"$API_LOG" 2>&1 &
+  "$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port "$API_PORT" >"$API_LOG" 2>&1 &
 API_PID=$!
 
 (
