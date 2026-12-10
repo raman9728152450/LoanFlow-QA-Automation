@@ -1,0 +1,1547 @@
+{
+  "info": {
+    "_postman_id": "f70e9f74-c7a0-4fa9-9f57-ffb0ddbb0123",
+    "name": "LoanFlow Phase 3 API QA",
+    "description": "Manual and automated API verification for the fictional LoanFlow API. Run Newman only against an isolated database; the collection creates test customers and a loan.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8002"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "customerId",
+      "value": ""
+    },
+    {
+      "key": "loanId",
+      "value": ""
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.environment.get(\"email\")) { const stamp = Date.now() + Math.floor(Math.random()*100000); pm.environment.set(\"email\", \"phase3.qa.\"+stamp+\"@example.com\"); pm.environment.set(\"otherEmail\", \"phase3.other.\"+stamp+\"@example.com\"); pm.environment.set(\"minorEmail\", \"phase3.minor.\"+stamp+\"@example.com\"); pm.environment.set(\"adult18Email\", \"phase3.adult18.\"+stamp+\"@example.com\"); pm.environment.set(\"password\", \"LoanFlowTest!\"+stamp); }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "[TC-001] Health endpoint",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-001 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-001 health body\", function () { pm.expect(pm.response.json().status).to.eql(\"ok\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-002] Register valid customer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"full_name\":\"Phase Three Fictional Customer\",\"date_of_birth\":\"1990-04-15\",\"phone\":\"+15555550123\",\"address\":\"100 Example Avenue, Test City\",\"monthly_income\":\"15000.00\",\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-002 HTTP status\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"TC-002 customer response shape\", function () { const b=pm.response.json(); pm.expect(b.id).to.be.a(\"number\"); pm.expect(b.email).to.eql(pm.environment.get(\"email\")); pm.expect(b.is_active).to.eql(true); pm.environment.set(\"customerId\", String(b.id)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-003] Reject malformed registration email",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"full_name\":\"Phase Three Fictional Customer\",\"date_of_birth\":\"1990-04-15\",\"phone\":\"+15555550123\",\"address\":\"100 Example Avenue, Test City\",\"monthly_income\":\"15000.00\",\"email\":\"not-an-email\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-003 HTTP status\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"TC-003 validation response\", function () { pm.expect(pm.response.json().detail).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-004] Reject duplicate registration email",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"full_name\":\"Phase Three Fictional Customer\",\"date_of_birth\":\"1990-04-15\",\"phone\":\"+15555550123\",\"address\":\"100 Example Avenue, Test City\",\"monthly_income\":\"15000.00\",\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-004 HTTP status\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"TC-004 duplicate message\", function () { pm.expect(pm.response.json().detail).to.include(\"already exists\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-005] Login valid customer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-005 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-005 capture JWT tokens\", function () { const b=pm.response.json(); pm.expect(b.access_token).to.be.a(\"string\").and.not.empty; pm.expect(b.refresh_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"accessToken\", b.access_token); pm.environment.set(\"refreshToken\", b.refresh_token); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-006] Reject incorrect password",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{email}}\",\"password\":\"WrongPassword!2026\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-006 HTTP status\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"TC-006 error body\", function () { pm.expect(pm.response.json().detail).to.eql(\"Incorrect email or password\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-007] Refresh valid tokens",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/refresh",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refresh_token\":\"{{refreshToken}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-007 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-007 capture refreshed JWT tokens\", function () { const b=pm.response.json(); pm.expect(b.access_token).to.be.a(\"string\").and.not.empty; pm.expect(b.refresh_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"accessToken\", b.access_token); pm.environment.set(\"refreshToken\", b.refresh_token); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-008] Reject invalid refresh token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/refresh",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refresh_token\":\"not-a-valid-refresh-token\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-008 HTTP status\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"TC-008 error body\", function () { pm.expect(pm.response.json().detail).to.include(\"Invalid or expired\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-009] Get authenticated account",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/auth/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-009 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-009 account identity\", function () { const b=pm.response.json(); pm.expect(String(b.id)).to.eql(pm.environment.get(\"customerId\")); pm.expect(b.email).to.eql(pm.environment.get(\"email\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-010] Reject unauthenticated account request",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/auth/me",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-010 HTTP status\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"TC-010 unauthorized body\", function () { pm.expect(pm.response.json().detail).to.include(\"token\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-011] Get newly registered profile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-011 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-011 profile ownership and initial KYC\", function () { const b=pm.response.json(); pm.expect(String(b.customer_id)).to.eql(pm.environment.get(\"customerId\")); pm.expect(b.kyc_status).to.eql(\"pending\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-012] Update profile fields",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/customers/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"full_name\":\"Phase Three QA Customer\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-012 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-012 updated values\", function () { const b=pm.response.json(); pm.expect(b.full_name).to.eql(\"Phase Three QA Customer\"); pm.expect(b.kyc_status).to.eql(\"pending\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-013] Reject explicit null profile field",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/customers/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"full_name\":null}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-013 HTTP status\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"TC-013 validation body\", function () { pm.expect(pm.response.json().detail).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-014] Reject empty profile update",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/customers/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-014 HTTP status\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"TC-014 empty update message\", function () { pm.expect(pm.response.json().detail).to.include(\"At least one profile field\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-015] Block eligibility while KYC is pending",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/loans/eligibility",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":\"10000.00\",\"tenure_months\":6}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-015 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-015 KYC business rule\", function () { const b=pm.response.json(); pm.expect(b.eligible).to.eql(false); pm.expect(b.reasons.join(\" \")).to.include(\"Mock KYC\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-016] Verify primary mock KYC",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers/me/kyc/verify"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-016 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-016 mock verification response\", function () { const b=pm.response.json(); pm.expect(b.status).to.eql(\"verified\"); pm.expect(b.message.toLowerCase()).to.include(\"mock\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-017] Eligibility at minimum loan and income boundary",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/loans/eligibility",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":\"10000.00\",\"tenure_months\":6}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-017 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-017 minimum business boundaries and EMI\", function () { const b=pm.response.json(); pm.expect(b.eligible).to.eql(true); pm.expect(Number(b.amount)).to.eql(10000); pm.expect(b.tenure_months).to.eql(6); pm.expect(Number(b.annual_interest_rate)).to.eql(12); const r=0.12/12,n=6,expected=Math.round((10000*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1))*100)/100; pm.expect(Math.abs(Number(b.emi)-expected)).to.be.below(0.02); pm.expect(Math.abs(Number(b.total_payment)-Number(b.emi)*n)).to.be.below(0.02); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-018] Eligibility at maximum loan and tenure boundary",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/loans/eligibility",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":\"500000.00\",\"tenure_months\":60}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-018 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-018 maximum boundary calculation\", function () { const b=pm.response.json(); pm.expect(b.eligible).to.eql(true); pm.expect(Number(b.amount)).to.eql(500000); pm.expect(b.tenure_months).to.eql(60); pm.expect(Number(b.emi)).to.be.above(0); pm.expect(Number(b.total_payment)).to.be.above(500000); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-019] Reject amount below minimum",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/loans/eligibility",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":\"9999.99\",\"tenure_months\":6}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-019 HTTP status\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"TC-019 validation body\", function () { pm.expect(pm.response.json().detail).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-020] Reject amount above maximum",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/loans/eligibility",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":\"500000.01\",\"tenure_months\":6}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-020 HTTP status\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"TC-020 validation body\", function () { pm.expect(pm.response.json().detail).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-021] Reject tenure below minimum",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/loans/eligibility",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":\"10000.00\",\"tenure_months\":5}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-021 HTTP status\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"TC-021 validation body\", function () { pm.expect(pm.response.json().detail).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-022] Reject tenure above maximum",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/loans/eligibility",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":\"10000.00\",\"tenure_months\":61}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-022 HTTP status\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"TC-022 validation body\", function () { pm.expect(pm.response.json().detail).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-023] Register 18-year-old boundary customer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"full_name\":\"Fictional 18 Year Old\",\"date_of_birth\":\"2008-12-10\",\"phone\":\"+15555550123\",\"address\":\"100 Example Avenue, Test City\",\"monthly_income\":\"20000.00\",\"email\":\"{{adult18Email}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-023 HTTP status\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"TC-023 customer created\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-024] Login 18-year-old boundary customer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{adult18Email}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-024 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-024 capture age-boundary token\", function () { const b=pm.response.json(); pm.expect(b.access_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"adult18AccessToken\", b.access_token); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-025] KYC accepts exactly 18 years of age",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers/me/kyc/verify",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adult18AccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-025 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-025 age boundary KYC\", function () { const b=pm.response.json(); pm.expect(b.status).to.eql(\"verified\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-026] Register underage customer for KYC rejection",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"full_name\":\"Fictional Minor Customer\",\"date_of_birth\":\"2009-12-10\",\"phone\":\"+15555550123\",\"address\":\"100 Example Avenue, Test City\",\"monthly_income\":\"20000.00\",\"email\":\"{{minorEmail}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-026 HTTP status\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"TC-026 customer created\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-027] Login underage customer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{minorEmail}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-027 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-027 capture minor token\", function () { const b=pm.response.json(); pm.expect(b.access_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"minorAccessToken\", b.access_token); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-028] Mock KYC rejects underage customer",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers/me/kyc/verify",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{minorAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-028 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-028 underage rejection\", function () { const b=pm.response.json(); pm.expect(b.status).to.eql(\"rejected\"); pm.expect(b.message).to.include(\"at least 18\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-029] Submit eligible minimum loan",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/loans",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":\"10000.00\",\"tenure_months\":6}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-029 HTTP status\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"TC-029 loan response and capture ID\", function () { const b=pm.response.json(); pm.expect(b.status).to.eql(\"approved\"); pm.expect(Number(b.amount)).to.eql(10000); pm.expect(b.tenure_months).to.eql(6); pm.environment.set(\"loanId\", String(b.id)); pm.environment.set(\"loanEmi\", b.emi); pm.environment.set(\"loanInterest\", b.total_interest); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-030] Set income below eligibility threshold",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/customers/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"monthly_income\":\"14999.99\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-030 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-030 income update\", function () { pm.expect(Number(pm.response.json().monthly_income)).to.eql(14999.99); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-031] Reject eligibility below income minimum",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/loans/eligibility",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":\"10000.00\",\"tenure_months\":6}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-031 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-031 income business rule\", function () { const b=pm.response.json(); pm.expect(b.eligible).to.eql(false); pm.expect(b.reasons.join(\" \")).to.include(\"15000\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-032] Reject ineligible loan application",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/loans",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":\"10000.00\",\"tenure_months\":6}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-032 HTTP status\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"TC-032 business rejection response\", function () { const b=pm.response.json(); pm.expect(JSON.stringify(b.detail)).to.include(\"not eligible\"); pm.expect(JSON.stringify(b.detail)).to.include(\"15000\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-033] Restore income after negative eligibility tests",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/customers/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"monthly_income\":\"15000.00\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-033 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-033 income restored\", function () { pm.expect(Number(pm.response.json().monthly_income)).to.eql(15000); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-034] Register second customer for isolation checks",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"full_name\":\"Second Fictional QA Customer\",\"date_of_birth\":\"1990-04-15\",\"phone\":\"+15555550123\",\"address\":\"100 Example Avenue, Test City\",\"monthly_income\":\"15000.00\",\"email\":\"{{otherEmail}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-034 HTTP status\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"TC-034 second customer ID\", function () { const b=pm.response.json(); pm.expect(b.id).to.be.a(\"number\"); pm.expect(String(b.id)).not.to.eql(pm.environment.get(\"customerId\")); pm.environment.set(\"otherCustomerId\", String(b.id)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-035] Login second customer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{otherEmail}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-035 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-035 capture second JWT\", function () { const b=pm.response.json(); pm.expect(b.access_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"otherAccessToken\", b.access_token); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-036] Get second customer's own profile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers/me",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-036 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-036 profile ownership\", function () { pm.expect(String(pm.response.json().customer_id)).to.eql(pm.environment.get(\"otherCustomerId\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-037] Deny cross-customer loan detail",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans/{{loanId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-037 HTTP status\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"TC-037 not found response\", function () { pm.expect(pm.response.json().detail).to.eql(\"Loan application not found\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-038] Deny cross-customer repayment schedule",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans/{{loanId}}/repayments",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-038 HTTP status\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"TC-038 not found response\", function () { pm.expect(pm.response.json().detail).to.eql(\"Loan application not found\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-039] Deny cross-customer loan cancellation",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans/{{loanId}}/cancel",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-039 HTTP status\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"TC-039 not found response\", function () { pm.expect(pm.response.json().detail).to.eql(\"Loan application not found\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-040] Get owned loan details",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans/{{loanId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-040 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-040 loan detail\", function () { const b=pm.response.json(); pm.expect(String(b.id)).to.eql(pm.environment.get(\"loanId\")); pm.expect(b.status).to.eql(\"approved\"); pm.expect(String(b.customer_id)).to.eql(pm.environment.get(\"customerId\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-041] Get repayment schedule",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans/{{loanId}}/repayments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-041 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-041 schedule and financial reconciliation\", function () { const rows=pm.response.json(); pm.expect(rows).to.be.an(\"array\").with.lengthOf(6); pm.expect(rows.map(x=>x.installment_number)).to.eql([1,2,3,4,5,6]); const principal=rows.reduce((s,x)=>s+Number(x.principal_due),0); const interest=rows.reduce((s,x)=>s+Number(x.interest_due),0); pm.expect(Math.abs(principal-10000)).to.be.below(0.02); pm.expect(Math.abs(interest-Number(pm.environment.get(\"loanInterest\")))).to.be.below(0.03); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-042] List loans for owner",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-042 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-042 owned loan list\", function () { const rows=pm.response.json(); pm.expect(rows).to.be.an(\"array\"); pm.expect(rows.some(x=>String(x.id)===pm.environment.get(\"loanId\"))).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-043] Return empty loan list for second customer",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-043 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-043 customer isolation\", function () { const rows=pm.response.json(); pm.expect(rows).to.be.an(\"array\").that.is.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-044] Return 404 for unknown loan",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans/999999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-044 HTTP status\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"TC-044 not found body\", function () { pm.expect(pm.response.json().detail).to.eql(\"Loan application not found\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-045] Return 404 for unknown loan schedule",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans/999999999/repayments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-045 HTTP status\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"TC-045 not found body\", function () { pm.expect(pm.response.json().detail).to.eql(\"Loan application not found\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-046] Cancel owned loan",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans/{{loanId}}/cancel"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-046 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-046 cancelled loan body\", function () { const b=pm.response.json(); pm.expect(String(b.id)).to.eql(pm.environment.get(\"loanId\")); pm.expect(b.status).to.eql(\"cancelled\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-047] Verify cancellation updates all installments",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans/{{loanId}}/repayments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-047 HTTP status\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"TC-047 cancelled schedule\", function () { const rows=pm.response.json(); pm.expect(rows).to.have.lengthOf(6); pm.expect(rows.every(x=>x.status===\"cancelled\")).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-048] Reject repeated cancellation",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans/{{loanId}}/cancel"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-048 HTTP status\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"TC-048 conflict response\", function () { pm.expect(pm.response.json().detail).to.include(\"cannot be cancelled\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-049] Reject unauthenticated loan listing",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/loans",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-049 HTTP status\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"TC-049 unauthorized response\", function () { pm.expect(pm.response.json().detail).to.include(\"token\"); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

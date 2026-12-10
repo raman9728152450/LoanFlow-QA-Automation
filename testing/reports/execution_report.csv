@@ -1,0 +1,99 @@
+﻿Test Case ID,Request,Assertion,Status,HTTP Status,Actual Result
+TC-001,[TC-001] Health endpoint,TC-001 HTTP status,PASS,200,HTTP 200
+TC-001,[TC-001] Health endpoint,TC-001 health body,PASS,200,HTTP 200
+TC-002,[TC-002] Register valid customer,TC-002 HTTP status,PASS,201,HTTP 201
+TC-002,[TC-002] Register valid customer,TC-002 customer response shape,PASS,201,HTTP 201
+TC-003,[TC-003] Reject malformed registration email,TC-003 HTTP status,PASS,422,HTTP 422
+TC-003,[TC-003] Reject malformed registration email,TC-003 validation response,PASS,422,HTTP 422
+TC-004,[TC-004] Reject duplicate registration email,TC-004 HTTP status,PASS,409,HTTP 409
+TC-004,[TC-004] Reject duplicate registration email,TC-004 duplicate message,PASS,409,HTTP 409
+TC-005,[TC-005] Login valid customer,TC-005 HTTP status,PASS,200,HTTP 200
+TC-005,[TC-005] Login valid customer,TC-005 capture JWT tokens,PASS,200,HTTP 200
+TC-006,[TC-006] Reject incorrect password,TC-006 HTTP status,PASS,401,HTTP 401
+TC-006,[TC-006] Reject incorrect password,TC-006 error body,PASS,401,HTTP 401
+TC-007,[TC-007] Refresh valid tokens,TC-007 HTTP status,PASS,200,HTTP 200
+TC-007,[TC-007] Refresh valid tokens,TC-007 capture refreshed JWT tokens,PASS,200,HTTP 200
+TC-008,[TC-008] Reject invalid refresh token,TC-008 HTTP status,PASS,401,HTTP 401
+TC-008,[TC-008] Reject invalid refresh token,TC-008 error body,PASS,401,HTTP 401
+TC-009,[TC-009] Get authenticated account,TC-009 HTTP status,PASS,200,HTTP 200
+TC-009,[TC-009] Get authenticated account,TC-009 account identity,PASS,200,HTTP 200
+TC-010,[TC-010] Reject unauthenticated account request,TC-010 HTTP status,PASS,401,HTTP 401
+TC-010,[TC-010] Reject unauthenticated account request,TC-010 unauthorized body,PASS,401,HTTP 401
+TC-011,[TC-011] Get newly registered profile,TC-011 HTTP status,PASS,200,HTTP 200
+TC-011,[TC-011] Get newly registered profile,TC-011 profile ownership and initial KYC,PASS,200,HTTP 200
+TC-012,[TC-012] Update profile fields,TC-012 HTTP status,PASS,200,HTTP 200
+TC-012,[TC-012] Update profile fields,TC-012 updated values,PASS,200,HTTP 200
+TC-013,[TC-013] Reject explicit null profile field,TC-013 HTTP status,PASS,422,HTTP 422
+TC-013,[TC-013] Reject explicit null profile field,TC-013 validation body,PASS,422,HTTP 422
+TC-014,[TC-014] Reject empty profile update,TC-014 HTTP status,PASS,422,HTTP 422
+TC-014,[TC-014] Reject empty profile update,TC-014 empty update message,PASS,422,HTTP 422
+TC-015,[TC-015] Block eligibility while KYC is pending,TC-015 HTTP status,PASS,200,HTTP 200
+TC-015,[TC-015] Block eligibility while KYC is pending,TC-015 KYC business rule,PASS,200,HTTP 200
+TC-016,[TC-016] Verify primary mock KYC,TC-016 HTTP status,PASS,200,HTTP 200
+TC-016,[TC-016] Verify primary mock KYC,TC-016 mock verification response,PASS,200,HTTP 200
+TC-017,[TC-017] Eligibility at minimum loan and income boundary,TC-017 HTTP status,PASS,200,HTTP 200
+TC-017,[TC-017] Eligibility at minimum loan and income boundary,TC-017 minimum business boundaries and EMI,PASS,200,HTTP 200
+TC-018,[TC-018] Eligibility at maximum loan and tenure boundary,TC-018 HTTP status,PASS,200,HTTP 200
+TC-018,[TC-018] Eligibility at maximum loan and tenure boundary,TC-018 maximum boundary calculation,PASS,200,HTTP 200
+TC-019,[TC-019] Reject amount below minimum,TC-019 HTTP status,PASS,422,HTTP 422
+TC-019,[TC-019] Reject amount below minimum,TC-019 validation body,PASS,422,HTTP 422
+TC-020,[TC-020] Reject amount above maximum,TC-020 HTTP status,PASS,422,HTTP 422
+TC-020,[TC-020] Reject amount above maximum,TC-020 validation body,PASS,422,HTTP 422
+TC-021,[TC-021] Reject tenure below minimum,TC-021 HTTP status,PASS,422,HTTP 422
+TC-021,[TC-021] Reject tenure below minimum,TC-021 validation body,PASS,422,HTTP 422
+TC-022,[TC-022] Reject tenure above maximum,TC-022 HTTP status,PASS,422,HTTP 422
+TC-022,[TC-022] Reject tenure above maximum,TC-022 validation body,PASS,422,HTTP 422
+TC-023,[TC-023] Register 18-year-old boundary customer,TC-023 HTTP status,PASS,201,HTTP 201
+TC-023,[TC-023] Register 18-year-old boundary customer,TC-023 customer created,PASS,201,HTTP 201
+TC-024,[TC-024] Login 18-year-old boundary customer,TC-024 HTTP status,PASS,200,HTTP 200
+TC-024,[TC-024] Login 18-year-old boundary customer,TC-024 capture age-boundary token,PASS,200,HTTP 200
+TC-025,[TC-025] KYC accepts exactly 18 years of age,TC-025 HTTP status,PASS,200,HTTP 200
+TC-025,[TC-025] KYC accepts exactly 18 years of age,TC-025 age boundary KYC,PASS,200,HTTP 200
+TC-026,[TC-026] Register underage customer for KYC rejection,TC-026 HTTP status,PASS,201,HTTP 201
+TC-026,[TC-026] Register underage customer for KYC rejection,TC-026 customer created,PASS,201,HTTP 201
+TC-027,[TC-027] Login underage customer,TC-027 HTTP status,PASS,200,HTTP 200
+TC-027,[TC-027] Login underage customer,TC-027 capture minor token,PASS,200,HTTP 200
+TC-028,[TC-028] Mock KYC rejects underage customer,TC-028 HTTP status,PASS,200,HTTP 200
+TC-028,[TC-028] Mock KYC rejects underage customer,TC-028 underage rejection,PASS,200,HTTP 200
+TC-029,[TC-029] Submit eligible minimum loan,TC-029 HTTP status,PASS,201,HTTP 201
+TC-029,[TC-029] Submit eligible minimum loan,TC-029 loan response and capture ID,PASS,201,HTTP 201
+TC-030,[TC-030] Set income below eligibility threshold,TC-030 HTTP status,PASS,200,HTTP 200
+TC-030,[TC-030] Set income below eligibility threshold,TC-030 income update,PASS,200,HTTP 200
+TC-031,[TC-031] Reject eligibility below income minimum,TC-031 HTTP status,PASS,200,HTTP 200
+TC-031,[TC-031] Reject eligibility below income minimum,TC-031 income business rule,PASS,200,HTTP 200
+TC-032,[TC-032] Reject ineligible loan application,TC-032 HTTP status,PASS,422,HTTP 422
+TC-032,[TC-032] Reject ineligible loan application,TC-032 business rejection response,PASS,422,HTTP 422
+TC-033,[TC-033] Restore income after negative eligibility tests,TC-033 HTTP status,PASS,200,HTTP 200
+TC-033,[TC-033] Restore income after negative eligibility tests,TC-033 income restored,PASS,200,HTTP 200
+TC-034,[TC-034] Register second customer for isolation checks,TC-034 HTTP status,PASS,201,HTTP 201
+TC-034,[TC-034] Register second customer for isolation checks,TC-034 second customer ID,PASS,201,HTTP 201
+TC-035,[TC-035] Login second customer,TC-035 HTTP status,PASS,200,HTTP 200
+TC-035,[TC-035] Login second customer,TC-035 capture second JWT,PASS,200,HTTP 200
+TC-036,[TC-036] Get second customer's own profile,TC-036 HTTP status,PASS,200,HTTP 200
+TC-036,[TC-036] Get second customer's own profile,TC-036 profile ownership,PASS,200,HTTP 200
+TC-037,[TC-037] Deny cross-customer loan detail,TC-037 HTTP status,PASS,404,HTTP 404
+TC-037,[TC-037] Deny cross-customer loan detail,TC-037 not found response,PASS,404,HTTP 404
+TC-038,[TC-038] Deny cross-customer repayment schedule,TC-038 HTTP status,PASS,404,HTTP 404
+TC-038,[TC-038] Deny cross-customer repayment schedule,TC-038 not found response,PASS,404,HTTP 404
+TC-039,[TC-039] Deny cross-customer loan cancellation,TC-039 HTTP status,PASS,404,HTTP 404
+TC-039,[TC-039] Deny cross-customer loan cancellation,TC-039 not found response,PASS,404,HTTP 404
+TC-040,[TC-040] Get owned loan details,TC-040 HTTP status,PASS,200,HTTP 200
+TC-040,[TC-040] Get owned loan details,TC-040 loan detail,PASS,200,HTTP 200
+TC-041,[TC-041] Get repayment schedule,TC-041 HTTP status,PASS,200,HTTP 200
+TC-041,[TC-041] Get repayment schedule,TC-041 schedule and financial reconciliation,PASS,200,HTTP 200
+TC-042,[TC-042] List loans for owner,TC-042 HTTP status,PASS,200,HTTP 200
+TC-042,[TC-042] List loans for owner,TC-042 owned loan list,PASS,200,HTTP 200
+TC-043,[TC-043] Return empty loan list for second customer,TC-043 HTTP status,PASS,200,HTTP 200
+TC-043,[TC-043] Return empty loan list for second customer,TC-043 customer isolation,PASS,200,HTTP 200
+TC-044,[TC-044] Return 404 for unknown loan,TC-044 HTTP status,PASS,404,HTTP 404
+TC-044,[TC-044] Return 404 for unknown loan,TC-044 not found body,PASS,404,HTTP 404
+TC-045,[TC-045] Return 404 for unknown loan schedule,TC-045 HTTP status,PASS,404,HTTP 404
+TC-045,[TC-045] Return 404 for unknown loan schedule,TC-045 not found body,PASS,404,HTTP 404
+TC-046,[TC-046] Cancel owned loan,TC-046 HTTP status,PASS,200,HTTP 200
+TC-046,[TC-046] Cancel owned loan,TC-046 cancelled loan body,PASS,200,HTTP 200
+TC-047,[TC-047] Verify cancellation updates all installments,TC-047 HTTP status,PASS,200,HTTP 200
+TC-047,[TC-047] Verify cancellation updates all installments,TC-047 cancelled schedule,PASS,200,HTTP 200
+TC-048,[TC-048] Reject repeated cancellation,TC-048 HTTP status,PASS,409,HTTP 409
+TC-048,[TC-048] Reject repeated cancellation,TC-048 conflict response,PASS,409,HTTP 409
+TC-049,[TC-049] Reject unauthenticated loan listing,TC-049 HTTP status,PASS,401,HTTP 401
+TC-049,[TC-049] Reject unauthenticated loan listing,TC-049 unauthorized response,PASS,401,HTTP 401

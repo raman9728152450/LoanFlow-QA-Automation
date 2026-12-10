@@ -1,0 +1,2 @@
+﻿Test ID,Execution Type,URL,Status,Actual Result,Evidence,Executed At
+MS-001,Manual browser smoke,http://localhost:5175/,Passed,"LoanFlow landing page loaded successfully; browser title was ""LoanFlow · A clearer way forward""; main heading, navigation, loan terms and EMI calculator were visible.","Opened the page in the integrated browser and inspected its rendered accessibility snapshot. This is a manual UI smoke check, not an automated browser test.",2026-12-10 14:26 +05:30

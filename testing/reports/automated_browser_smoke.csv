@@ -1,0 +1,2 @@
+﻿Test ID,Execution Type,URL,Status,Actual Result,Evidence,Executed At
+AB-001,Automated Playwright smoke,http://localhost:5175/,Passed,"Document title included LoanFlow; landing heading rendered; loan amount slider was visible with value 200000; tenure selector defaulted to 24 months.","Playwright browser run against the existing frontend page. This automated smoke result is separate from the manual API matrix.",2026-12-10 14:26 +05:30

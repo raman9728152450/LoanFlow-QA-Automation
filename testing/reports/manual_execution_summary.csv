@@ -1,0 +1,12 @@
+﻿Test Type,Metric,Result,Details
+Manual API,Test cases,49,"Current CSV is a regenerated pending template; previous per-case evidence was overwritten and could not be recovered."
+Manual API,Passed,0,"No per-case manual pass results are currently verified in the CSV."
+Manual API,Failed,0,"No per-case failure result is currently recorded in the CSV."
+Manual API,Blocked,0,"No per-case blocked result is currently recorded in the CSV."
+Manual API,Pending,49,"All current template cases remain pending manual execution and evidence."
+Manual browser,Smoke checks,1,"Manual browser inspection of http://localhost:5175; see manual_browser_smoke.csv."
+Automated browser,Smoke checks,1,"Separate Playwright check; see automated_browser_smoke.csv. Not counted as a manual API case."
+Automated API,Requests,49,"Earlier Newman run against an isolated database snapshot; see phase3_summary.csv and execution_report.csv."
+Automated API,Assertions passed,98,
+Automated API,Assertions failed,0,
+Bug triage,Confirmed bugs,0,"bug_reports.csv has no reported defects."

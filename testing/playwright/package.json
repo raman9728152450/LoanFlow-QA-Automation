@@ -1,0 +1,15 @@
+{
+  "name": "loanflow-phase4-playwright",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:isolated": "bash run_isolated.sh",
+    "report": "playwright show-report playwright-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3"
+  }
+}

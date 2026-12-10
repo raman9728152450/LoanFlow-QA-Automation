@@ -1,0 +1,69 @@
+# Python and test caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Local environment files; keep safe example templates versionable
+**/.env
+**/.env.*
+**/.envrc
+!**/.env.example
+
+# Local databases, SQLite journals, and backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+
+# Credentials, certificates, and signing keys
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/*.secret
+**/*.jwt
+**/jwt_secret*
+**/*jwt-secret*
+**/credentials
+**/credentials.*
+**/credentials*.json
+**/*service-account*.json
+**/secrets/
+**/secrets.*
+
+# Local ngrok configuration and logs
+**/.ngrok2/
+**/ngrok.yml
+**/ngrok.yaml
+**/ngrok.toml
+**/ngrok.json
+*.log
+
+# Node, Vite, and generated build output
+**/node_modules/
+.vite/
+/frontend/dist/
+/frontend/coverage/
+
+# Generated browser automation output
+/testing/playwright/test-results/
+/testing/playwright/playwright-report/
+/testing/playwright/original-phase4-failure/
+
+# Database consistency output can contain customer identifiers
+/testing/reports/database_consistency.csv
+/testing/manual/.manual_test_cases.csv.pre-build-assets.bak
+
+# Editor and OS files
+.DS_Store
+.vscode/
