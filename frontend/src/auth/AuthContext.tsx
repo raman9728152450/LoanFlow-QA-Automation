@@ -48,12 +48,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (payload: Parameters<typeof authApi.register>[0]) => {
     await authApi.register(payload)
-    await login(payload.email, payload.password)
-  }, [login])
+  }, [])
 
-  const logout = useCallback(() => {
-    tokenStore.clear()
-    setCustomer(null)
+  const logout = useCallback(async () => {
+    const refreshToken = tokenStore.refresh()
+    try {
+      if (!refreshToken) {
+        throw new Error('No refresh token is available to revoke the server session.')
+      }
+      await authApi.logout({ refresh_token: refreshToken })
+    } finally {
+      tokenStore.clear()
+      setCustomer(null)
+    }
   }, [])
 
   const value = useMemo(() => ({ customer, loading, login, register, logout }), [

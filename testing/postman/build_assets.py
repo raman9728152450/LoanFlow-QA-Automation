@@ -128,7 +128,7 @@ add("TC-006", "Reject incorrect password", "POST", "/api/v1/auth/login", 401,
 add("TC-007", "Refresh valid tokens", "POST", "/api/v1/auth/refresh", 200,
     "returns non-empty access and refresh tokens and updates both environment variables.",
     body={"refresh_token": "{{refreshToken}}"}, auth="none",
-    checks=[("capture refreshed JWT tokens", 'const b=pm.response.json(); pm.expect(b.access_token).to.be.a("string").and.not.empty; pm.expect(b.refresh_token).to.be.a("string").and.not.empty; pm.environment.set("accessToken", b.access_token); pm.environment.set("refreshToken", b.refresh_token);')], feature="Authentication")
+    checks=[("capture rotated JWT tokens", 'const b=pm.response.json(); pm.expect(b.access_token).to.be.a("string").and.not.empty; pm.expect(b.refresh_token).to.be.a("string").and.not.empty; pm.environment.set("previousRefreshToken", pm.environment.get("refreshToken")); pm.environment.set("accessToken", b.access_token); pm.environment.set("refreshToken", b.refresh_token);')], feature="Authentication")
 add("TC-008", "Reject invalid refresh token", "POST", "/api/v1/auth/refresh", 401,
     "returns an invalid or expired refresh token error.",
     body={"refresh_token": "not-a-valid-refresh-token"}, auth="none",
@@ -250,7 +250,7 @@ add("TC-034", "Register second customer for isolation checks", "POST", "/api/v1/
 add("TC-035", "Login second customer", "POST", "/api/v1/auth/login", 200,
     "captures a second customer's JWT without replacing the primary token.",
     body={"email": "{{otherEmail}}", "password": "{{password}}"}, auth="none",
-    checks=[("capture second JWT", 'const b=pm.response.json(); pm.expect(b.access_token).to.be.a("string").and.not.empty; pm.environment.set("otherAccessToken", b.access_token);')], feature="Authorization")
+    checks=[("capture second JWT", 'const b=pm.response.json(); pm.expect(b.access_token).to.be.a("string").and.not.empty; pm.environment.set("otherAccessToken", b.access_token); pm.environment.set("otherRefreshToken", b.refresh_token);')], feature="Authorization")
 add("TC-036", "Get second customer's own profile", "GET", "/api/v1/customers/me", 200,
     "returns only the second customer's profile.",
     auth="other",
@@ -299,6 +299,24 @@ add("TC-049", "Reject unauthenticated loan listing", "GET", "/api/v1/loans", 401
     "denies loan listing without a bearer token.",
     auth="none",
     checks=[("unauthorized response", 'pm.expect(pm.response.json().detail).to.include("token");')], feature="Authorization")
+add("TC-050", "Log out second customer and revoke its session", "POST", "/api/v1/auth/logout", 204,
+    "revokes the second customer's refresh-token family and returns no content.",
+    body={"refresh_token": "{{otherRefreshToken}}"}, auth="none",
+    feature="Authentication")
+add("TC-051", "Reject access token after logout", "GET", "/api/v1/auth/me", 401,
+    "rejects the second customer's access token after server-side logout.",
+    auth="other",
+    checks=[("revoked session response", 'pm.expect(pm.response.json().detail).to.include("token");')],
+    feature="Authentication")
+add("TC-052", "Detect reuse of rotated refresh token", "POST", "/api/v1/auth/refresh", 401,
+    "rejects the previous refresh token and revokes the primary customer's token family.",
+    body={"refresh_token": "{{previousRefreshToken}}"}, auth="none",
+    checks=[("reuse rejection", 'pm.expect(pm.response.json().detail).to.include("Invalid or expired");')],
+    feature="Authentication")
+add("TC-053", "Reject primary access token after refresh-token reuse", "GET", "/api/v1/auth/me", 401,
+    "rejects the primary access token after refresh-token reuse revoked the family.",
+    checks=[("revoked family response", 'pm.expect(pm.response.json().detail).to.include("token");')],
+    feature="Authentication")
 
 collection = {
     "info": {
@@ -312,6 +330,8 @@ collection = {
         {"key": "password", "value": ""},
         {"key": "accessToken", "value": ""},
         {"key": "refreshToken", "value": ""},
+        {"key": "previousRefreshToken", "value": ""},
+        {"key": "otherRefreshToken", "value": ""},
         {"key": "customerId", "value": ""},
         {"key": "loanId", "value": ""},
     ],
@@ -346,7 +366,8 @@ environment = {
         *[
             {"key": key, "value": "", "type": "secret" if "Token" in key else "default", "enabled": True}
             for key in ("accessToken", "refreshToken", "customerId", "loanId", "otherCustomerId",
-                        "otherAccessToken", "minorAccessToken", "adult18AccessToken", "loanEmi", "loanInterest")
+                        "previousRefreshToken", "otherRefreshToken", "otherAccessToken", "minorAccessToken",
+                        "adult18AccessToken", "loanEmi", "loanInterest")
         ],
     ],
     "_postman_variable_scope": "environment",

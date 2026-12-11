@@ -23,6 +23,14 @@
       "value": ""
     },
     {
+      "key": "previousRefreshToken",
+      "value": ""
+    },
+    {
+      "key": "otherRefreshToken",
+      "value": ""
+    },
+    {
       "key": "customerId",
       "value": ""
     },
@@ -292,7 +300,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"TC-007 HTTP status\", function () { pm.response.to.have.status(200); });",
-              "pm.test(\"TC-007 capture refreshed JWT tokens\", function () { const b=pm.response.json(); pm.expect(b.access_token).to.be.a(\"string\").and.not.empty; pm.expect(b.refresh_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"accessToken\", b.access_token); pm.environment.set(\"refreshToken\", b.refresh_token); });"
+              "pm.test(\"TC-007 capture rotated JWT tokens\", function () { const b=pm.response.json(); pm.expect(b.access_token).to.be.a(\"string\").and.not.empty; pm.expect(b.refresh_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"previousRefreshToken\", pm.environment.get(\"refreshToken\")); pm.environment.set(\"accessToken\", b.access_token); pm.environment.set(\"refreshToken\", b.refresh_token); });"
             ]
           }
         }
@@ -1204,7 +1212,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"TC-035 HTTP status\", function () { pm.response.to.have.status(200); });",
-              "pm.test(\"TC-035 capture second JWT\", function () { const b=pm.response.json(); pm.expect(b.access_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"otherAccessToken\", b.access_token); });"
+              "pm.test(\"TC-035 capture second JWT\", function () { const b=pm.response.json(); pm.expect(b.access_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"otherAccessToken\", b.access_token); pm.environment.set(\"otherRefreshToken\", b.refresh_token); });"
             ]
           }
         }
@@ -1538,6 +1546,129 @@
             "exec": [
               "pm.test(\"TC-049 HTTP status\", function () { pm.response.to.have.status(401); });",
               "pm.test(\"TC-049 unauthorized response\", function () { pm.expect(pm.response.json().detail).to.include(\"token\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-050] Log out second customer and revoke its session",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/logout",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refresh_token\":\"{{otherRefreshToken}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-050 HTTP status\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-051] Reject access token after logout",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/auth/me",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-051 HTTP status\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"TC-051 revoked session response\", function () { pm.expect(pm.response.json().detail).to.include(\"token\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-052] Detect reuse of rotated refresh token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/refresh",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refresh_token\":\"{{previousRefreshToken}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-052 HTTP status\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"TC-052 reuse rejection\", function () { pm.expect(pm.response.json().detail).to.include(\"Invalid or expired\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[TC-053] Reject primary access token after refresh-token reuse",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/auth/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-053 HTTP status\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"TC-053 revoked family response\", function () { pm.expect(pm.response.json().detail).to.include(\"token\"); });"
             ]
           }
         }

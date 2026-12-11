@@ -15,7 +15,9 @@ Any failed required command fails its job and the workflow. Newman reports and P
 
 ## Isolated databases
 
-CI sets `LOANFLOW_TEST_DB_MODE=fresh` for both API and UI automation. Each runner creates a new SQLite database inside its own temporary directory, starts a separate local API server, and removes the database and server on exit. FastAPI creates the schema at startup. Neither workflow needs `loan_management.db`, `loanflow_demo.db`, a local `.env`, or GitHub secrets.
+CI sets `LOANFLOW_TEST_DB_MODE=fresh` for both API and UI automation. Each runner creates a new SQLite database inside its own temporary directory, starts a separate local API server, and removes the database and server on exit. FastAPI creates the schema at startup. Neither workflow needs `loan_management.db`, `loanflow_demo.db`, or a local `.env`.
+
+No external authentication credentials are required by the Newman or Playwright jobs. GitHub secrets are not passed to these jobs.
 
 For local use, the runners default to the existing QA database snapshot mode. They use `.venv/bin/python` when available; otherwise, they use `python3` or `python` from `PATH`, as configured by GitHub Actions. To use the CI-style empty database locally, run:
 
@@ -26,7 +28,7 @@ LOANFLOW_TEST_DB_MODE=fresh bash testing/playwright/run_isolated.sh
 
 ## Local checks
 
-Run commands from the project root:
+Run the local checks from the project root:
 
 ```bash
 .venv/bin/python -m pytest -q
@@ -58,4 +60,4 @@ The workflow has no deployment job and requires no production credentials. Newma
 
 The local text scan found no high-confidence API-key, private-key, cloud-token, or ngrok-token patterns. The `.env.example` files contain placeholders, and the unreferenced `file.jpe` image OCRs only as “LoanFlow / Log in / Create account.” Vite's ngrok host allowlist is configured through the ignored `frontend/.env.local` file and is documented in the frontend README.
 
-The Newman dependency audit and its remaining Faker advisory are documented in [SECURITY-REVIEW.md](./SECURITY-REVIEW.md). The safe dependency overrides are locked and the isolated API suite was rerun; the current audit still reports one high-severity root advisory inherited across five package records. Newman is only used in isolated CI test jobs with a fresh database and no production credentials. Review untrusted collection changes before running CI.
+The Newman dependency audit and its remaining Faker advisory are documented in [SECURITY-REVIEW.md](./SECURITY-REVIEW.md). The safe dependency overrides are locked and the isolated API suite was rerun; the current audit still reports one high-severity root advisory inherited across five package records. Newman is restricted to the trusted, checked-in LoanFlow collection in isolated testing environments. Do not execute arbitrary or untrusted collections, or target a main, QA, or production database.

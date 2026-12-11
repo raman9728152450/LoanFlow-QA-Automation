@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models.customer import Customer
 from app.services.security import decode_token
+from app.services.sessions import has_active_session_family
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -27,6 +28,12 @@ def get_current_customer(
         if payload.get("type") != "access" or not payload.get("sub"):
             raise ValueError("Invalid token claims")
         customer_id = int(payload["sub"])
+        session_id = payload.get("sid")
+        if session_id is not None and (
+            not isinstance(session_id, str)
+            or not has_active_session_family(db, session_id, customer_id)
+        ):
+            raise ValueError("Inactive token session")
     except (jwt.InvalidTokenError, ValueError, TypeError) as exc:
         raise unauthorized from exc
 

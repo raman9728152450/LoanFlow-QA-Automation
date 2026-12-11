@@ -14,11 +14,15 @@ class RegisterRequest(ProfileCreate):
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: str
+    password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
 
 
 class RefreshRequest(BaseModel):
-    refresh_token: str
+    refresh_token: Annotated[str, StringConstraints(min_length=1, max_length=8192)]
+
+
+class LogoutRequest(RefreshRequest):
+    pass
 
 
 class TokenResponse(BaseModel):

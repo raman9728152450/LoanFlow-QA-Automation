@@ -24,12 +24,21 @@ const navigation = [
 
 export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [logoutBusy, setLogoutBusy] = useState(false)
   const { customer, logout } = useAuth()
   const navigate = useNavigate()
 
-  function signOut() {
-    logout()
-    navigate('/', { replace: true })
+  async function signOut() {
+    setLogoutBusy(true)
+    try {
+      await logout()
+      navigate('/', { replace: true })
+    } catch (error) {
+      if (!(error instanceof Error)) throw error
+      navigate('/login?reason=logout-unconfirmed', { replace: true })
+    } finally {
+      setLogoutBusy(false)
+    }
   }
 
   return (
@@ -66,7 +75,7 @@ export function AppShell() {
             <span>We’re here to help you navigate your loan journey.</span>
             <a href="mailto:support@loanflow.example">Contact support <ChevronRight size={14} /></a>
           </div>
-          <button className="side-link sign-out" onClick={signOut} data-testid="logout-button">
+          <button className="side-link sign-out" onClick={signOut} disabled={logoutBusy} data-testid="logout-button">
             <LogOut size={18} /><span>Sign out</span>
           </button>
           <div className="sidebar-user">

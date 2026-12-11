@@ -118,6 +118,8 @@ export const authApi = {
     apiClient.post<Customer>('/auth/register', payload, { skipAuthRefresh: true }),
   login: (payload: LoginRequest) =>
     apiClient.post<TokenResponse>('/auth/login', payload, { skipAuthRefresh: true }),
+  logout: (payload: { refresh_token: string }) =>
+    apiClient.post<void>('/auth/logout', payload, { skipAuthRefresh: true }),
   currentCustomer: () => apiClient.get<Customer>('/auth/me'),
 }
 

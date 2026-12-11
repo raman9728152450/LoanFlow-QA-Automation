@@ -13,6 +13,12 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '127.0.0.1',
       allowedHosts: allowedHost ? [allowedHost] : [],
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'no-referrer',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      },
       proxy: {
         '/api': {
           target: backendTarget,

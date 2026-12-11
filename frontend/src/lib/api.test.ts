@@ -90,14 +90,15 @@ describe('LoanFlow API contract', () => {
     apiMock.onPost('/auth/login').reply(200, tokenPair)
 
     await authApi.register(registration)
-    const response = await authApi.login({ email: registration.email, password: registration.password })
+    const loginPayload = {
+      email: registration.email,
+      password: registration.password,
+    }
+    const response = await authApi.login(loginPayload)
 
     expect(JSON.parse(apiMock.history.post[0].data)).toEqual(registration)
     expect(response.data).toEqual(tokenPair)
-    expect(JSON.parse(apiMock.history.post[1].data)).toEqual({
-      email: registration.email,
-      password: registration.password,
-    })
+    expect(JSON.parse(apiMock.history.post[1].data)).toEqual(loginPayload)
   })
 
   it('updates the supported customer profile fields and calls mock KYC', async () => {
@@ -175,6 +176,17 @@ describe('LoanFlow API contract', () => {
     expect(tokenStore.access()).toBe('fictional-refreshed-access')
   })
 
+  it('sends the refresh token to the secure logout endpoint', async () => {
+    apiMock.onPost('/auth/logout').reply(204)
+
+    await authApi.logout({ refresh_token: tokenPair.refresh_token })
+
+    expect(apiMock.history.post[0].url).toBe('/auth/logout')
+    expect(JSON.parse(apiMock.history.post[0].data)).toEqual({
+      refresh_token: tokenPair.refresh_token,
+    })
+  })
+
   it('gives actionable messages for expected backend and network errors', async () => {
     const cases: Array<[number, unknown, string]> = [
       [400, { detail: 'Bad request detail' }, 'Bad request detail'],
@@ -182,6 +194,7 @@ describe('LoanFlow API contract', () => {
       [403, { detail: 'Inactive account' }, 'Inactive account'],
       [404, { detail: 'Not found' }, 'Not found'],
       [422, { detail: [{ msg: 'Email is required' }] }, 'Email is required'],
+      [429, { detail: 'Too many authentication attempts. Try again later.' }, 'Too many authentication attempts. Try again later.'],
       [500, {}, 'LoanFlow is having trouble right now. Please try again shortly.'],
     ]
 

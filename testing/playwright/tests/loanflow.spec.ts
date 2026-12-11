@@ -43,6 +43,8 @@ function expiredToken(type: 'access' | 'refresh') {
     type,
     iat: now - 120,
     exp: now - 60,
+    iss: 'loanflow-api',
+    aud: 'loanflow-client',
   })).toString('base64url')
   const unsignedToken = `${header}.${payload}`
   const signature = createHmac('sha256', secret).update(unsignedToken).digest('base64url')
@@ -51,6 +53,11 @@ function expiredToken(type: 'access' | 'refresh') {
 
 test('landing page navigation and EMI calculator work', async ({ page }) => {
   const landing = new LandingPage(page)
+  const documentResponse = await page.goto('/')
+  const responseHeaders = documentResponse?.headers()
+  expect(responseHeaders?.['x-content-type-options']).toBe('nosniff')
+  expect(responseHeaders?.['x-frame-options']).toBe('DENY')
+  expect(responseHeaders?.['referrer-policy']).toBe('no-referrer')
   await landing.open()
 
   await expect(page).toHaveTitle(/LoanFlow/)
@@ -133,7 +140,7 @@ test('unauthenticated users are redirected from protected pages', async ({ page 
   await expect(page.getByTestId('auth-loading')).toHaveCount(0)
 })
 
-test('complete customer journey from registration through loan cancellation and logout', async ({ page }) => {
+test('complete customer journey from registration through loan cancellation and logout', async ({ page, request }) => {
   const customer = fictionalCustomer()
   const auth = new AuthenticationPage(page)
   const workspace = new WorkspacePage(page)
@@ -146,6 +153,9 @@ test('complete customer journey from registration through loan cancellation and 
   await test.step('Register and confirm a new customer starts with an empty dashboard', async () => {
     await auth.openRegistration()
     await auth.register(customer)
+    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.getByTestId('form-message')).toContainText('Your account is ready')
+    await auth.login(customer.email, customer.password)
     await expect(page).toHaveURL(/\/dashboard$/)
     await expect(workspace.dashboardHeading).toContainText('Fictional')
     await expect(page.getByTestId('loans-empty-state')).toBeVisible()
@@ -170,9 +180,15 @@ test('complete customer journey from registration through loan cancellation and 
   })
 
   await test.step('Log out, verify session removal and log back in', async () => {
+    const previousAccessToken = await page.evaluate(() => sessionStorage.getItem('loanflow.accessToken'))
+    expect(previousAccessToken).toBeTruthy()
     await workspace.logout()
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem('loanflow.accessToken'))).toBeNull()
     await expect(page).toHaveURL(/\/(?:login)?$/)
+    const revokedAccess = await request.get(`${process.env.PLAYWRIGHT_API_URL}/api/v1/auth/me`, {
+      headers: { Authorization: `Bearer ${previousAccessToken}` },
+    })
+    expect(revokedAccess.status()).toBe(401)
     await page.goto('/dashboard')
     await expect(page).toHaveURL(/\/login$/)
 

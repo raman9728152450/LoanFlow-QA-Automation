@@ -12,7 +12,7 @@ TC-005,[TC-005] Login valid customer,TC-005 capture JWT tokens,PASS,200,HTTP 200
 TC-006,[TC-006] Reject incorrect password,TC-006 HTTP status,PASS,401,HTTP 401
 TC-006,[TC-006] Reject incorrect password,TC-006 error body,PASS,401,HTTP 401
 TC-007,[TC-007] Refresh valid tokens,TC-007 HTTP status,PASS,200,HTTP 200
-TC-007,[TC-007] Refresh valid tokens,TC-007 capture refreshed JWT tokens,PASS,200,HTTP 200
+TC-007,[TC-007] Refresh valid tokens,TC-007 capture rotated JWT tokens,PASS,200,HTTP 200
 TC-008,[TC-008] Reject invalid refresh token,TC-008 HTTP status,PASS,401,HTTP 401
 TC-008,[TC-008] Reject invalid refresh token,TC-008 error body,PASS,401,HTTP 401
 TC-009,[TC-009] Get authenticated account,TC-009 HTTP status,PASS,200,HTTP 200
@@ -97,3 +97,10 @@ TC-048,[TC-048] Reject repeated cancellation,TC-048 HTTP status,PASS,409,HTTP 40
 TC-048,[TC-048] Reject repeated cancellation,TC-048 conflict response,PASS,409,HTTP 409
 TC-049,[TC-049] Reject unauthenticated loan listing,TC-049 HTTP status,PASS,401,HTTP 401
 TC-049,[TC-049] Reject unauthenticated loan listing,TC-049 unauthorized response,PASS,401,HTTP 401
+TC-050,[TC-050] Log out second customer and revoke its session,TC-050 HTTP status,PASS,204,HTTP 204
+TC-051,[TC-051] Reject access token after logout,TC-051 HTTP status,PASS,401,HTTP 401
+TC-051,[TC-051] Reject access token after logout,TC-051 revoked session response,PASS,401,HTTP 401
+TC-052,[TC-052] Detect reuse of rotated refresh token,TC-052 HTTP status,PASS,401,HTTP 401
+TC-052,[TC-052] Detect reuse of rotated refresh token,TC-052 reuse rejection,PASS,401,HTTP 401
+TC-053,[TC-053] Reject primary access token after refresh-token reuse,TC-053 HTTP status,PASS,401,HTTP 401
+TC-053,[TC-053] Reject primary access token after refresh-token reuse,TC-053 revoked family response,PASS,401,HTTP 401

@@ -12,7 +12,10 @@ def test_registration_login_and_profile_access(client: TestClient, customer_payl
 
     login = client.post(
         "/api/v1/auth/login",
-        json={"email": customer_payload["email"], "password": customer_payload["password"]},
+        json={
+            "email": customer_payload["email"],
+            "password": customer_payload["password"],
+        },
     )
     assert login.status_code == 200
     tokens = login.json()
@@ -24,14 +27,17 @@ def test_registration_login_and_profile_access(client: TestClient, customer_payl
 
 
 def test_authentication_refresh_profile_update_and_kyc(
-    client: TestClient, authenticated_headers: dict[str, str]
+    client: TestClient, customer_payload: dict, authenticated_headers: dict[str, str]
 ) -> None:
     assert client.get("/api/v1/customers/me").status_code == 401
     assert client.patch("/api/v1/customers/me", json={"address": "456 Fictional Avenue"}, headers=authenticated_headers).json()["address"] == "456 Fictional Avenue"
 
     auth = client.post(
         "/api/v1/auth/login",
-        json={"email": "fictional.customer@example.com", "password": "Phase1-Secure-Password"},
+        json={
+            "email": customer_payload["email"],
+            "password": customer_payload["password"],
+        },
     ).json()
     refreshed = client.post("/api/v1/auth/refresh", json={"refresh_token": auth["refresh_token"]})
     assert refreshed.status_code == 200
@@ -47,7 +53,10 @@ def test_profile_validation_and_bad_login(client: TestClient, customer_payload: 
     assert client.post("/api/v1/auth/register", json=invalid).status_code == 422
     assert client.post(
         "/api/v1/auth/login",
-        json={"email": "nobody@example.com", "password": "incorrect"},
+        json={
+            "email": "nobody@example.com",
+            "password": "incorrect",
+        },
     ).status_code == 401
 
 

@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
 PW_DIR="$ROOT/testing/playwright"
 PYTHON="${PYTHON:-$ROOT/.venv/bin/python}"
 if [ ! -x "$PYTHON" ]; then
@@ -106,7 +107,9 @@ print(*ports)
 PY
 )
 
-DATABASE_URL="sqlite:///$TEST_DB" JWT_SECRET_KEY="$TEST_JWT_SECRET" PYTHONPATH="$ROOT" \
+APP_ENV=ci \
+DATABASE_URL="sqlite:///$TEST_DB" JWT_SECRET_KEY="$TEST_JWT_SECRET" \
+PYTHONPATH="$ROOT" \
   "$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port "$API_PORT" >"$API_LOG" 2>&1 &
 API_PID=$!
 

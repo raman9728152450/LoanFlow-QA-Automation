@@ -72,7 +72,10 @@ def test_loan_validation_eligibility_and_customer_isolation(
     client.post("/api/v1/auth/register", json=other_payload)
     login = client.post(
         "/api/v1/auth/login",
-        json={"email": other_payload["email"], "password": other_payload["password"]},
+        json={
+            "email": other_payload["email"],
+            "password": other_payload["password"],
+        },
     ).json()
     other_headers = {"Authorization": f"Bearer {login['access_token']}"}
     assert client.get(f"/api/v1/loans/{created.json()['id']}", headers=other_headers).status_code == 404

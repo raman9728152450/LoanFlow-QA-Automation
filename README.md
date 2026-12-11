@@ -73,7 +73,7 @@ python3.12 -m venv .venv
 cp .env.example .env
 ```
 
-Set `JWT_SECRET_KEY` in `.env` to a long, unique random value before using the application beyond local development. Do not commit `.env` or database files. Start the API:
+Set `JWT_SECRET_KEY` in `.env` to a long, unique random value. Optionally set a stable `RATE_LIMIT_HMAC_KEY` of at least 32 characters; otherwise the JWT secret is used to pseudonymize client identifiers for persistent rate limits. `CORS_ALLOWED_ORIGINS` should list exact origins, and production origins must use HTTPS. Do not commit `.env` or database files. Start the API:
 
 ```bash
 .venv/bin/python -m uvicorn app.main:app --reload
@@ -93,7 +93,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. Vite proxies `/api` to the local backend by default. `frontend/.env.example` documents the frontend environment settings. The optional `LOANFLOW_ALLOWED_HOST` is for the Vite development server only; do not put secrets in frontend environment variables.
+Open `http://127.0.0.1:5173`. Vite proxies `/api` to the local backend by default. The optional `LOANFLOW_ALLOWED_HOST` is for the Vite development server only; do not put secrets in frontend environment variables.
 
 ## API overview
 
@@ -103,6 +103,7 @@ Open `http://127.0.0.1:5173`. Vite proxies `/api` to the local backend by defaul
 | `POST` | `/api/v1/auth/register` | Register a fictional customer |
 | `POST` | `/api/v1/auth/login` | Authenticate and obtain tokens |
 | `POST` | `/api/v1/auth/refresh` | Refresh tokens |
+| `POST` | `/api/v1/auth/logout` | Revoke the supplied refresh-token session |
 | `GET` | `/api/v1/auth/me` | Current authenticated customer |
 | `GET`, `PATCH` | `/api/v1/customers/me` | Read or update own profile |
 | `POST` | `/api/v1/customers/me/kyc/verify` | Simulated KYC |
@@ -144,19 +145,19 @@ The runners use temporary databases and ports. Newman output is written to `test
 
 ### Recorded results
 
-These are the most recently documented local results; CI will run again for each push or pull request.
+Phase 6 regression checks used temporary SQLite databases; the main and QA databases were not used for writes.
 
-- Backend: **10 passed**.
-- Frontend unit tests: **6 passed**; lint, TypeScript check, and production build passed.
-- Playwright: **7 passed**, 0 failed, 0 skipped.
-- Newman: **49 requests**, **98 assertions passed**, 0 failed; **15** database consistency checks passed.
+- Backend: **26 passed**; coverage includes SQLite rate-limit persistence, refresh rotation/reuse revocation, secure logout, expiry, migration preservation, CORS, and authorization.
+- Frontend unit tests: **7 passed**; Oxlint, ESLint, TypeScript check, and production build passed.
+- Playwright: **7 passed**; the complete customer journey verifies that logout revokes the previous access token.
+- Newman: **53 requests**, **105 assertions passed**, 0 failed; **15** database consistency checks passed.
 - Manual API execution: **49 cases remain pending**. Earlier per-case manual evidence was overwritten and could not be recovered; no manual passes are claimed.
 
 Some local FastAPI/Starlette/OpenTelemetry dependencies emitted deprecation warnings during pytest. No test failures were reported in the results above.
 
 ## Known limitation
 
-`SECURITY-REVIEW.md` documents the remaining high-severity Newman dependency advisory affecting a transitive `@faker-js/faker` dependency. The tested patched override was incompatible with the current Postman dependency chain, so it remains unresolved and documented; Newman is used only for testing, not by the application runtime. Review the security report before running Newman on untrusted collections.
+`SECURITY-REVIEW.md` documents the remaining high-severity Newman dependency advisory affecting a transitive `@faker-js/faker` dependency. The tested patched override was incompatible with the current Postman dependency chain, so the current dependency versions are retained and the advisory remains documented; Newman is used only for testing, not by the application runtime. Run Newman only against the trusted, checked-in LoanFlow collection using the isolated runner and a temporary SQLite database. Do not execute arbitrary or untrusted collections, or target the main, QA, or production database.
 
 ## CI
 
@@ -164,12 +165,17 @@ GitHub Actions runs backend tests, frontend tests/lint/type-check/build, Newman 
 
 ## Security and project scope
 
+- Authentication uses password verification, persistent request limits, short-lived JWT access tokens, rotating refresh tokens, session revocation, and replay detection. KYC remains a local simulation; no external identity provider is called.
+- Login and registration attempts are counted in SQLite using per-client keyed hashes, atomic one-second buckets, and rolling-window limits. Set a stable `RATE_LIMIT_HMAC_KEY` (at least 32 characters) to keep client pseudonyms stable independently of JWT key rotation; if omitted, the configured JWT secret is used. A single SQLite database is shared by local app workers, but this design is not a distributed limiter for separate hosts.
+- JWTs use a configured signing secret, fixed algorithm, issuer, audience, required expiry/type claims, and bounded lifetimes. Refresh tokens rotate on use, are stored only as hashes, and support server-side logout and replay detection; reusing a rotated refresh token revokes its entire session family, including its access tokens. Customers with pre-rotation refresh tokens must sign in again after deployment; legacy access tokens remain usable only until their short expiry.
+- Production startup requires an explicit long JWT secret, exact HTTPS CORS origins, and adds HSTS. Development HTTP CORS is restricted to localhost.
+- The Vite development server adds basic anti-sniffing, framing, referrer, and permissions headers. No production frontend hosting/deployment is configured; set an equivalent security-header policy at the eventual static host or reverse proxy.
 - Use fictional test data only.
 - Never commit `.env` files, databases, tokens, credentials, or generated sensitive evidence.
 - Mock KYC and automatic approval do not constitute real identity verification or lending.
 - This repository does not implement production deployment or real payments.
 - Phase 3's manual test cases are pending; automated results are reported separately.
-- No Phase 6 work is included.
+- No production deployment or real financial service integration is included.
 
 ## Additional documentation
 

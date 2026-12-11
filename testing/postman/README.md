@@ -5,7 +5,7 @@
 1. In Postman, choose **Import** and select `LoanFlow_Phase3.postman_collection.json`.
 2. Import `LoanFlow_QA.postman_environment.json` in the same way.
 3. Select the **LoanFlow QA Local** environment.
-4. The collection covers all 14 API operations in the current OpenAPI document. Its requests also include schema validation, business-rule boundaries, authentication, customer isolation, loan lifecycle, and response assertions.
+4. The collection covers all 15 API operations in the current OpenAPI document. Its requests also include schema validation, business-rule boundaries, authentication, customer isolation, loan lifecycle, and response assertions.
 
 The collection creates fictional customers and a loan. Do not run its write requests against a database that must remain unchanged. The environment's default URL is the existing QA backend (`http://127.0.0.1:8002`); override `baseUrl` to an isolated backend before sending requests manually.
 
@@ -32,6 +32,8 @@ The current manual execution totals and the separate browser/API execution categ
 
 ## JWT token capture
 
-The successful login request saves `access_token` and `refresh_token` to the active Postman environment. The refresh test replaces them with the refreshed values. Subsequent requests use the access token through collection-level bearer authentication. Separate tokens are captured for the second customer and age-boundary accounts to test authorization without replacing the primary customer's token.
+The successful login request saves `access_token` and `refresh_token` to the active Postman environment. The refresh test rotates both values and retains the old refresh token for replay detection. Subsequent requests use the access token through collection-level bearer authentication. Separate tokens are captured for the second customer and age-boundary accounts to test authorization without replacing the primary customer's token.
+
+The generated collection also checks secure logout, access-token revocation after logout, rotated refresh-token reuse detection, and family-wide access-token revocation. These are automated Newman cases; regenerating the collection preserves the existing 49-row manual execution CSV and its results.
 
 Fictional test credentials are created per run. Do not use real customer data or credentials.

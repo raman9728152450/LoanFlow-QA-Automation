@@ -37,12 +37,14 @@ export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [email, setEmail] = useState('')
+  const routeState = location.state as { from?: string; registered?: boolean; email?: string } | null
+  const [email, setEmail] = useState(routeState?.email ?? '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const expired = new URLSearchParams(location.search).get('reason') === 'session-expired'
+  const logoutUnconfirmed = new URLSearchParams(location.search).get('reason') === 'logout-unconfirmed'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -50,7 +52,7 @@ export function LoginPage() {
     setBusy(true)
     try {
       await login(email, password)
-      const destination = (location.state as { from?: string } | null)?.from ?? '/dashboard'
+      const destination = routeState?.from ?? '/dashboard'
       navigate(destination, { replace: true })
     } catch (submitError) {
       setError(getApiErrorMessage(submitError, 'login'))
@@ -67,6 +69,8 @@ export function LoginPage() {
         <p>Pick up right where you left off.</p>
       </div>
       {expired && <InlineMessage tone="info">Your session expired. Sign in to continue.</InlineMessage>}
+      {logoutUnconfirmed && <InlineMessage tone="info">You are signed out on this device, but server session revocation could not be confirmed.</InlineMessage>}
+      {routeState?.registered && <InlineMessage tone="success">Your account is ready. Sign in to continue.</InlineMessage>}
       {error && <InlineMessage>{error}</InlineMessage>}
       <form className="form-stack" onSubmit={submit} data-testid="login-form">
         <Field label="Email address" id="login-email">
@@ -111,7 +115,10 @@ export function RegisterPage() {
     }
     try {
       await register(payload)
-      navigate('/dashboard', { replace: true })
+      navigate('/login', {
+        replace: true,
+        state: { registered: true, email: payload.email },
+      })
     } catch (submitError) {
       setError(getApiErrorMessage(submitError))
     } finally {

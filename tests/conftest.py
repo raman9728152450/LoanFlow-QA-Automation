@@ -1,13 +1,24 @@
+import os
+
+os.environ.update(
+    {
+        "APP_ENV": "test",
+        "JWT_SECRET_KEY": "test-only-signing-key-not-for-any-deployment",
+    }
+)
+
 from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.main import create_app
 
 
 @pytest.fixture
-def client(tmp_path) -> Iterator[TestClient]:
+def client(tmp_path, monkeypatch) -> Iterator[TestClient]:
+    monkeypatch.setattr(settings, "cors_allowed_origins", ["http://localhost:5173"])
     app = create_app(f"sqlite:///{tmp_path / 'test.db'}")
     with TestClient(app) as test_client:
         yield test_client
@@ -32,7 +43,10 @@ def authenticated_headers(client: TestClient, customer_payload: dict) -> dict[st
     assert response.status_code == 201
     login = client.post(
         "/api/v1/auth/login",
-        json={"email": customer_payload["email"], "password": customer_payload["password"]},
+        json={
+            "email": customer_payload["email"],
+            "password": customer_payload["password"],
+        },
     )
     assert login.status_code == 200
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
