@@ -147,7 +147,7 @@ The runners use temporary databases and ports. Newman output is written to `test
 
 Phase 6 regression checks used temporary SQLite databases; the main and QA databases were not used for writes.
 
-- Backend: **26 passed**; coverage includes SQLite rate-limit persistence, refresh rotation/reuse revocation, secure logout, expiry, migration preservation, CORS, and authorization.
+- Backend: **30 passed**; coverage includes SQLite/PostgreSQL compatibility, rate-limit persistence, refresh rotation/reuse revocation, secure logout, expiry, migration preservation, CORS, and authorization.
 - Frontend unit tests: **7 passed**; Oxlint, ESLint, TypeScript check, and production build passed.
 - Playwright: **7 passed**; the complete customer journey verifies that logout revokes the previous access token.
 - Newman: **53 requests**, **105 assertions passed**, 0 failed; **15** database consistency checks passed.
@@ -163,10 +163,16 @@ Some local FastAPI/Starlette/OpenTelemetry dependencies emitted deprecation warn
 
 GitHub Actions runs backend tests, frontend tests/lint/type-check/build, Newman API and database checks, and Playwright E2E tests. Test databases are isolated. Newman reports and Playwright reports/failure evidence are uploaded as workflow artifacts. See [CI.md](CI.md) for workflow behavior and monitoring instructions.
 
+## Deployment scope
+
+The cloud deployment target is only the Main website: Vercel for the React frontend, Render for FastAPI, and the existing prepared Neon PostgreSQL database.
+
+The Dummy/QA website remains local and continues to use React, FastAPI, and the existing local SQLite database. It has no separate cloud frontend, cloud backend, or cloud database.
+
 ## Security and project scope
 
 - Authentication uses password verification, persistent request limits, short-lived JWT access tokens, rotating refresh tokens, session revocation, and replay detection. KYC remains a local simulation; no external identity provider is called.
-- Login and registration attempts are counted in SQLite using per-client keyed hashes, atomic one-second buckets, and rolling-window limits. Set a stable `RATE_LIMIT_HMAC_KEY` (at least 32 characters) to keep client pseudonyms stable independently of JWT key rotation; if omitted, the configured JWT secret is used. A single SQLite database is shared by local app workers, but this design is not a distributed limiter for separate hosts.
+- Login and registration attempts are counted persistently using per-client keyed hashes and rolling-window limits. Set a stable `RATE_LIMIT_HMAC_KEY` (at least 32 characters) to keep client pseudonyms stable independently of JWT key rotation; if omitted, the configured JWT secret is used. A single SQLite or PostgreSQL database provides shared limits within that database, but this is not a distributed limiter across independent hosts.
 - JWTs use a configured signing secret, fixed algorithm, issuer, audience, required expiry/type claims, and bounded lifetimes. Refresh tokens rotate on use, are stored only as hashes, and support server-side logout and replay detection; reusing a rotated refresh token revokes its entire session family, including its access tokens. Customers with pre-rotation refresh tokens must sign in again after deployment; legacy access tokens remain usable only until their short expiry.
 - Production startup requires an explicit long JWT secret, exact HTTPS CORS origins, and adds HSTS. Development HTTP CORS is restricted to localhost.
 - The Vite development server adds basic anti-sniffing, framing, referrer, and permissions headers. No production frontend hosting/deployment is configured; set an equivalent security-header policy at the eventual static host or reverse proxy.
@@ -185,3 +191,4 @@ GitHub Actions runs backend tests, frontend tests/lint/type-check/build, Newman 
 - [Playwright instructions](testing/playwright/README.md)
 - [Manual test-case status](testing/manual/README.md)
 - [Dependency security review](SECURITY-REVIEW.md)
+- [Render and Neon deployment preparation](DEPLOYMENT.md)

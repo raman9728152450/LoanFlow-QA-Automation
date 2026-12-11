@@ -1,8 +1,9 @@
+import json
 from secrets import token_urlsafe
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +26,26 @@ class Settings(BaseSettings):
     login_attempts_per_minute: int = Field(default=10, ge=1, le=100)
     registration_attempts_per_hour: int = Field(default=5, ge=1, le=100)
     cors_allowed_origins: list[str] = Field(default_factory=list)
+
+    @field_validator("cors_allowed_origins", mode="before")
+    @classmethod
+    def parse_cors_allowed_origins(cls, value):
+        if value is None or value == "":
+            return []
+        if isinstance(value, str):
+            stripped = value.strip()
+            if stripped.startswith("["):
+                try:
+                    parsed = json.loads(stripped)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        "CORS_ALLOWED_ORIGINS must be a valid JSON list or comma-separated origins."
+                    ) from exc
+                if not isinstance(parsed, list):
+                    raise ValueError("CORS_ALLOWED_ORIGINS must be a JSON list or comma-separated origins.")
+                return parsed
+            return [origin.strip() for origin in stripped.split(",") if origin.strip()]
+        return value
 
     @model_validator(mode="after")
     def validate_security_configuration(self) -> "Settings":

@@ -5,12 +5,15 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
 from sqlalchemy import inspect, select
+from sqlalchemy.dialects import postgresql
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 
 from app.core.config import Settings, settings
 from app.db.base import Base
 from app.db.session import build_engine
 from app.main import create_app
 from app.models.customer import Customer
+from app.models.security import AuthRateLimitBucket
 
 
 def test_repeated_login_attempts_are_rate_limited(
@@ -262,6 +265,72 @@ def test_app_env_variable_selects_ci_environment(monkeypatch: pytest.MonkeyPatch
     )
 
     assert configured.app_environment == "ci"
+
+
+def test_cors_environment_value_accepts_json_and_csv_formats() -> None:
+    configured_json = Settings(
+        _env_file=None,
+        cors_allowed_origins='["https://main.example.com","https://qa.example.com"]',
+    )
+    configured_csv = Settings(
+        _env_file=None,
+        cors_allowed_origins="https://main.example.com, https://qa.example.com",
+    )
+
+    assert configured_json.cors_allowed_origins == [
+        "https://main.example.com",
+        "https://qa.example.com",
+    ]
+    assert configured_csv.cors_allowed_origins == [
+        "https://main.example.com",
+        "https://qa.example.com",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("database_url", "expected_driver"),
+    [
+        ("postgres://fictional.example/loanflow", "psycopg"),
+        ("postgresql://fictional.example/loanflow", "psycopg"),
+    ],
+)
+def test_postgres_urls_use_psycopg_and_connection_pool_settings(
+    database_url: str,
+    expected_driver: str,
+) -> None:
+    engine = build_engine(database_url)
+    try:
+        assert engine.url.drivername == f"postgresql+{expected_driver}"
+        assert engine.pool._pre_ping is True
+    finally:
+        engine.dispose()
+
+
+def test_postgres_rate_limit_upsert_and_refresh_update_compile() -> None:
+    table = AuthRateLimitBucket.__table__
+    statement = postgresql_insert(table).values(
+        action="login",
+        client_hash="fictional-client-hash",
+        bucket_start=1,
+        attempts=1,
+        last_attempt_at=1,
+    ).on_conflict_do_update(
+        index_elements=[
+            AuthRateLimitBucket.action,
+            AuthRateLimitBucket.client_hash,
+            AuthRateLimitBucket.bucket_start,
+        ],
+        set_={
+            "attempts": table.c.attempts + 1,
+            "last_attempt_at": 1,
+        },
+    )
+
+    compiled = statement.compile(dialect=postgresql.dialect())
+    sql = str(compiled)
+
+    assert "ON CONFLICT" in sql
+    assert "auth_rate_limit_buckets" in sql
 
 
 def test_cors_rejects_malformed_and_nonlocal_http_origins() -> None:

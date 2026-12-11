@@ -4,8 +4,9 @@ from math import ceil
 from time import time
 
 from sqlalchemy import delete, func, select
-from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
 
 from app.models.security import AuthRateLimitBucket
 
@@ -37,27 +38,35 @@ class PersistentRateLimiter:
             )
         )
         table = AuthRateLimitBucket.__table__
-        statement = (
-            insert(AuthRateLimitBucket)
-            .values(
-                action=action,
-                client_hash=client_hash,
-                bucket_start=bucket_start,
-                attempts=1,
-                last_attempt_at=now,
+        dialect_name = db.bind.dialect.name if db.bind is not None else "sqlite"
+        insert_values = {
+            "action": action,
+            "client_hash": client_hash,
+            "bucket_start": bucket_start,
+            "attempts": 1,
+            "last_attempt_at": now,
+        }
+        conflict_values = {
+            "attempts": table.c.attempts + 1,
+            "last_attempt_at": now,
+        }
+        index_elements = [
+            AuthRateLimitBucket.action,
+            AuthRateLimitBucket.client_hash,
+            AuthRateLimitBucket.bucket_start,
+        ]
+        if dialect_name == "postgresql":
+            statement = postgres_insert(AuthRateLimitBucket).values(**insert_values)
+            statement = statement.on_conflict_do_update(
+                index_elements=index_elements,
+                set_=conflict_values,
             )
-            .on_conflict_do_update(
-                index_elements=[
-                    AuthRateLimitBucket.action,
-                    AuthRateLimitBucket.client_hash,
-                    AuthRateLimitBucket.bucket_start,
-                ],
-                set_={
-                    "attempts": table.c.attempts + 1,
-                    "last_attempt_at": now,
-                },
+        else:
+            statement = sqlite_insert(AuthRateLimitBucket).values(**insert_values)
+            statement = statement.on_conflict_do_update(
+                index_elements=index_elements,
+                set_=conflict_values,
             )
-        )
         db.execute(statement)
 
         cutoff = now - window_seconds

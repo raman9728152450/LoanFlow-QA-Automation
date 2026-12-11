@@ -7,8 +7,23 @@ from sqlalchemy.orm import Session, sessionmaker
 
 
 def build_engine(database_url: str) -> Engine:
-    connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
-    return create_engine(database_url, connect_args=connect_args)
+    normalized_url = database_url.strip()
+    if normalized_url.startswith("postgres://"):
+        normalized_url = normalized_url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif normalized_url.startswith("postgresql://"):
+        normalized_url = normalized_url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+    if normalized_url.startswith("sqlite"):
+        return create_engine(
+            normalized_url,
+            connect_args={"check_same_thread": False},
+        )
+
+    return create_engine(
+        normalized_url,
+        pool_pre_ping=True,
+        pool_recycle=300,
+    )
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:
